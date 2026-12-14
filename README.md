@@ -36,6 +36,13 @@ pour l'encodage, et rien d'autre.
 Pas de sous-titres automatiques, pas de musique, pas de transitions ni d'effets,
 pas de retouche colorimétrique, pas de texte incrusté. Voir [ROADMAP.md](ROADMAP.md).
 
+## Installer
+
+Pas envie de compiler ? Un installeur Windows est publié dans
+[Releases](https://github.com/chicotomerveille-bot/rushes/releases). Il s'installe
+pour l'utilisateur courant, sans droits administrateur, et se désinstalle depuis
+« Applications et fonctionnalités ».
+
 ## Prérequis
 
 - Windows 10/11
@@ -45,8 +52,9 @@ pas de retouche colorimétrique, pas de texte incrusté. Voir [ROADMAP.md](ROADM
   [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) et ajouter le dossier `bin` au `PATH`.
   Si `ffprobe` n'est pas à côté de `ffmpeg`, certaines métadonnées seront manquantes.
 
-Rushes ne s'installe rien au niveau système : tout reste dans le dossier du projet
-et dans `%APPDATA%\rushes`.
+Rushes ne touche pas à votre installation système : en mode développement, tout
+reste dans le dossier du projet, et les préférences dans `%APPDATA%\rushes`.
+FFmpeg est le seul outil externe, et il est simplement détecté, jamais installé.
 
 ## Lancer
 

@@ -50,8 +50,10 @@ const bail = setTimeout(() => {
 }, 150_000);
 
 const app = await electron.launch({
-  args: ['.'],
-  cwd: root,
+  // Set RUSHES_EXE to smoke-test a packaged build (dist/win-unpacked/Rushes.exe).
+  ...(process.env.RUSHES_EXE
+    ? { executablePath: path.resolve(process.env.RUSHES_EXE) }
+    : { args: ['.'], cwd: root }),
   env: { ...process.env, RUSHES_EXPORT_PATH: exportPath },
 });
 const win = await app.firstWindow();
