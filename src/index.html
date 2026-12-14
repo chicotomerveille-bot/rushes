@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' file: data: blob:; media-src 'self' file: data: blob:; img-src 'self' file: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' file:" />
+  <title>Rushes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+          <path d="M7 4v16M12 4v16M17 4v16"></path>
+        </svg>
+        <span class="brand-name">Rushes</span>
+        <span class="version" id="version">v0.1.0</span>
+      </div>
+      <div class="topbar-meta">
+        <span class="chip" id="ffmpeg-chip">ffmpeg : …</span>
+        <span class="chip" id="total-chip">0 s</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel clips">
+        <div class="panel-head">
+          <h2>Plans</h2>
+          <span class="count" id="clip-count">0</span>
+        </div>
+
+        <div class="drop">
+          <button class="btn-primary" id="add-btn">Ajouter des vidéos</button>
+          <p class="hint">ou déposez vos fichiers ici</p>
+        </div>
+
+        <ol class="clip-list" id="clip-list" aria-label="Ordre des plans"></ol>
+
+        <div class="panel-foot">
+          <span>Durée finale</span>
+          <b id="total-time">0,0 s</b>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-inner" id="stage-inner">
+          <div class="frame is-empty" id="frame">
+            <video id="preview" playsinline preload="metadata"></video>
+            <div class="placeholder" id="placeholder">
+              <p class="ph-title">Rien à l'écran</p>
+              <p class="ph-sub">Ajoutez un plan pour commencer le montage.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button class="icon-btn" id="play-btn" title="Lecture / pause (Espace)" aria-label="Lecture">▶</button>
+          <span class="tc" id="tc">0:00,0 / 0:00,0</span>
+          <label class="toggle">
+            <input type="checkbox" id="loop" checked />
+            <span>Boucler le plan</span>
+          </label>
+          <span class="cadrage" id="cadrage">9:16 · 1080 × 1920</span>
+        </div>
+      </section>
+
+      <aside class="panel inspector">
+        <section class="section">
+          <div class="panel-head">
+            <h2>Plan</h2>
+            <button class="mini" id="dup-btn" disabled>Dupliquer</button>
+          </div>
+
+          <p class="empty-note" id="no-selection">Sélectionnez un plan dans la liste.</p>
+
+          <div id="clip-form" hidden>
+            <p class="clip-name" id="clip-name"></p>
+            <p class="clip-meta" id="clip-meta"></p>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="in-range">Début</label>
+                <output id="in-val">0,0 s</output>
+              </div>
+              <input type="range" id="in-range" min="0" max="1" step="0.01" value="0" />
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="out-range">Fin</label>
+                <output id="out-val">0,0 s</output>
+              </div>
+              <input type="range" id="out-range" min="0" max="1" step="0.01" value="1" />
+            </div>
+
+            <div class="row">
+              <span>Durée du plan</span>
+              <b id="clip-dur">0,0 s</b>
+            </div>
+
+            <div class="row-actions">
+              <button class="mini" id="reset-trim">Tout garder</button>
+              <button class="mini danger" id="remove-btn">Retirer</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="panel-head"><h2>Format</h2></div>
+
+          <div class="seg" id="ratio-group" role="group" aria-label="Format">
+            <button data-ratio="9:16">9:16</button>
+            <button data-ratio="4:5">4:5</button>
+            <button data-ratio="1:1">1:1</button>
+            <button data-ratio="16:9">16:9</button>
+          </div>
+
+          <div class="row">
+            <label for="res">Résolution</label>
+            <select id="res">
+              <option value="1080">1080p</option>
+              <option value="2160">4K</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label for="fps">Images / s</label>
+            <select id="fps">
+              <option value="24">24</option>
+              <option value="25">25</option>
+              <option value="30">30</option>
+              <option value="60">60</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label for="quality">Qualité</label>
+            <select id="quality">
+              <option value="draft">Brouillon</option>
+              <option value="standard">Standard</option>
+              <option value="high">Haute</option>
+            </select>
+          </div>
+        </section>
+
+        <div class="export-block">
+          <button class="btn-export" id="export-btn">Exporter la vidéo</button>
+          <div class="progress" id="progress" hidden><div class="bar" id="bar"></div></div>
+          <p class="status" id="status"></p>
+          <button class="link" id="reveal-btn" hidden>Ouvrir le dossier</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    <div class="drop-card">Déposez vos vidéos pour les ajouter</div>
+  </div>
+
+  <script src="store.js"></script>
+  <script src="ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

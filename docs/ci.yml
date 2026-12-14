@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer FFmpeg
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Vérifier FFmpeg
+        run: ffmpeg -version
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Tests du moteur d'export
+        run: npm test
