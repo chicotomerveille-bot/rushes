@@ -96,6 +96,10 @@ Les idées et les rapports de bug sont bienvenus. Avant une grosse contribution,
 ouvrez une issue pour qu'on cadre le besoin. `npm test` et `npm run smoke` doivent
 passer.
 
+L'intégration continue Windows + FFmpeg est prête dans [`docs/ci.yml`](docs/ci.yml) :
+il suffit de la déplacer dans `.github/workflows/` une fois le scope `workflow`
+accordé au token GitHub (`gh auth refresh -h github.com -s workflow`).
+
 ## Licence
 
 MIT — voir [LICENSE](LICENSE).

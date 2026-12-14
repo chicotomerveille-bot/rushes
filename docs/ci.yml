@@ -1,3 +1,8 @@
+# Copier ce fichier dans .github/workflows/ci.yml pour activer l'intégration continue.
+#
+# GitHub refuse tout fichier placé dans .github/workflows/ si le token utilisé pour
+# pousser n'a pas le scope « workflow ». Pour l'ajouter :
+#   gh auth refresh -h github.com -s workflow
 name: CI
 
 on:
