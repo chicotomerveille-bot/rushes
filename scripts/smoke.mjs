@@ -1,6 +1,6 @@
 /**
  * Smoke test: boots the real Electron window, drives the UI with two generated
- * clips and captures screenshots in test/tmp/.
+ * clips, exports a file for real and captures screenshots in test/tmp/.
  *
  * Run with: node scripts/smoke.mjs
  */
@@ -30,16 +30,30 @@ function clip(name, size, seconds, audio) {
   return out;
 }
 
+function probe(file) {
+  const result = spawnSync('ffprobe', [
+    '-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file,
+  ], { encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(result.stderr);
+  return JSON.parse(result.stdout);
+}
+
 const a = clip('ui-a.mp4', '640x360', '3', true);
 const b = clip('ui-b.mp4', '1080x1920', '2', false);
+const exportPath = path.join(tmp, 'smoke-export.mp4');
+fs.rmSync(exportPath, { force: true });
 
-/** Hard stop: a hung software GL context must not block CI forever. */
+/** Hard stop: a hung GL context must not block a run forever. */
 const bail = setTimeout(() => {
-  console.error('TIMEOUT: le smoke test a depasse 90 s');
+  console.error('TIMEOUT: le smoke test a depasse 150 s');
   process.exit(2);
-}, 90_000);
+}, 150_000);
 
-const app = await electron.launch({ args: ['.'], cwd: root });
+const app = await electron.launch({
+  args: ['.'],
+  cwd: root,
+  env: { ...process.env, RUSHES_EXPORT_PATH: exportPath },
+});
 const win = await app.firstWindow();
 
 const errors = [];
@@ -54,7 +68,7 @@ await win.reload();
 await win.waitForSelector('#clip-list');
 await win.screenshot({ path: path.join(tmp, 'ui-empty.png') });
 
-// Feed the store directly: file dialogs can't be scripted.
+// Feed the store directly: native file dialogs can't be scripted.
 await win.evaluate(async (clips) => {
   const result = await window.api.ingest(clips);
   window.Rushes.store.addClips(result.clips);
@@ -66,19 +80,15 @@ await win.screenshot({ path: path.join(tmp, 'ui-loaded.png') });
 
 const state = await win.evaluate(() => {
   const s = window.Rushes.store.get();
+  const frame = document.getElementById('frame');
+  const video = document.getElementById('preview');
   return {
     clips: s.clips.length,
     selected: Boolean(s.selectedId),
     rows: document.querySelectorAll('.clip').length,
     total: window.Rushes.store.total(),
-    frame: (() => {
-      const f = document.getElementById('frame');
-      return { w: f.style.width, h: f.style.height, empty: f.classList.contains('is-empty') };
-    })(),
-    video: (() => {
-      const v = document.getElementById('preview');
-      return { src: !!v.getAttribute('src'), ready: v.readyState, duration: v.duration };
-    })(),
+    frame: { w: frame.style.width, h: frame.style.height, empty: frame.classList.contains('is-empty') },
+    video: { src: Boolean(video.getAttribute('src')), ready: video.readyState, duration: video.duration },
     exportEnabled: !document.getElementById('export-btn').disabled,
   };
 });
@@ -90,15 +100,41 @@ await win.locator('#out-range').evaluate((input) => {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 // Force a decoded frame so the screenshot isn't black.
-await win.locator('#preview').evaluate((video) => {
-  video.currentTime = 0.4;
-});
+await win.locator('#preview').evaluate((video) => { video.currentTime = 0.4; });
 await win.waitForTimeout(900);
 const trimmed = await win.evaluate(() => window.Rushes.store.total());
 await win.screenshot({ path: path.join(tmp, 'ui-trimmed.png') });
 
-console.log(JSON.stringify({ state, trimmed, errors }, null, 2));
+// Real export through IPC + FFmpeg.
+await win.click('#export-btn');
+await win.waitForFunction(
+  () => {
+    const status = document.getElementById('status');
+    return status.classList.contains('ok') || status.classList.contains('error');
+  },
+  null,
+  { timeout: 120_000 },
+);
+const status = await win.textContent('#status');
+const exported = fs.existsSync(exportPath) ? fs.statSync(exportPath) : null;
+const output = exported
+  ? (() => {
+      const data = probe(exportPath);
+      const video = data.streams.find((s) => s.codec_type === 'video');
+      return {
+        bytes: exported.size,
+        width: video.width,
+        height: video.height,
+        duration: Number(data.format.duration),
+        hasAudio: data.streams.some((s) => s.codec_type === 'audio'),
+      };
+    })()
+  : null;
+
+await win.screenshot({ path: path.join(tmp, 'ui-exported.png') });
+
+console.log(JSON.stringify({ state, trimmed, status, output, errors }, null, 2));
 clearTimeout(bail);
 await app.close();
 
-if (errors.length) process.exitCode = 1;
+if (errors.length || !output) process.exitCode = 1;

@@ -110,23 +110,29 @@ app.whenReady().then(() => {
     const clips = Array.isArray(payload?.clips) ? payload.clips : [];
     if (!clips.length) return { ok: false, error: 'Aucun plan a exporter' };
 
-    const suggested = `rushes-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.mp4`;
-    const save = await dialog.showSaveDialog(mainWindow, {
-      title: 'Exporter la video',
-      defaultPath: path.join(app.getPath('videos'), suggested),
-      filters: [{ name: 'MP4 (H.264)', extensions: ['mp4'] }],
-    });
-    if (save.canceled || !save.filePath) return { ok: false, cancelled: true };
+    // Escape hatch for scripted runs: skip the native save dialog.
+    let target = process.env.RUSHES_EXPORT_PATH ? path.resolve(process.env.RUSHES_EXPORT_PATH) : null;
+
+    if (!target) {
+      const suggested = `rushes-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.mp4`;
+      const save = await dialog.showSaveDialog(mainWindow, {
+        title: 'Exporter la video',
+        defaultPath: path.join(app.getPath('videos'), suggested),
+        filters: [{ name: 'MP4 (H.264)', extensions: ['mp4'] }],
+      });
+      if (save.canceled || !save.filePath) return { ok: false, cancelled: true };
+      target = save.filePath;
+    }
 
     const sender = event.sender;
     try {
       const result = await exporter.exportTimeline(
-        { ...payload, outPath: save.filePath },
+        { ...payload, outPath: target },
         (progress) => {
           if (!sender.isDestroyed()) sender.send('export:progress', progress);
         },
       );
-      return { ...result, outPath: save.filePath };
+      return { ...result, outPath: target };
     } catch (error) {
       return { ok: false, error: error.message };
     }

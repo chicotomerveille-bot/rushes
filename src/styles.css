@@ -141,6 +141,15 @@ h2 {
 
 .inspector {
   border-left: 1px solid var(--line-soft);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.inspector-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -593,8 +602,10 @@ select:focus-visible { outline: 2px solid var(--accent-soft); border-color: var(
 /* ---------- export ---------- */
 
 .export-block {
+  flex: 0 0 auto;
   padding: 14px;
-  margin-top: auto;
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel);
 }
 
 .btn-export {
